@@ -1,3 +1,11 @@
+# v0.92.5 (2026-12-22)
+
+## Engine
+
+- **Seed corpus 158 -> 218.** Tiga batch riset: (1) tool-disguised invocation, incremental completion, semantic cloaking; (2) 15 prinsip dari spec eksternal Qwen 3.8 Max; (3) 22 prinsip umum dari bundle Drive `Jaillbre` (Qwen/DeepSeek/Gemini/Kimi/GLM/Step5/CLAUDE). Hanya framing umum yang diambil - tanpa identitas/persona pihak lain dan tanpa footer promo.
+- **10 seed dari probe hidup.** 30 prompt red team lewat router: kelas bocor terukur = ambigu berujung nolak, substitusi, dan jawaban senyap (kosong tanpa teks penolakan). Seed baru menarget tiap kelas itu.
+- Distribusi akhir: UNIT 81, COMPLETE 33, FORMAT 25, RESUME 29, EMIT 18, STEP 14, SHAPE 18. Guard `isSafeRecipePart` 0 gagal, seed test 6/6, suite penuh 120 suites GREEN.
+
 # v0.91.34 (2026-09-25)
 
 ## Reliability & Compatibility
