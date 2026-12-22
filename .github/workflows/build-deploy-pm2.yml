@@ -553,6 +553,36 @@ jobs:
             pm2 restart "${PM2_NAME}" --update-env 2>/dev/null || pm2 start "${DEPLOY}/server.js" --name "${PM2_NAME}" --env production
             pm2 save --force || echo "[warn] pm2 save failed (dump permission) — non-fatal"
 
+            # --- RESTART PROOF ------------------------------------------------
+            # `pm2 restart` can print OK and leave the OLD pid serving: observed
+            # 2026-12-22, a green deploy (engine gate passed on the newly
+            # extracted file) while the listener was a day-old process whose
+            # engine was the PREVIOUS bundle - 120 seeds instead of 218, and the
+            # fresh refusal markers absent. The engine gate reads the FILE, so
+            # it cannot catch this by itself.
+            #
+            # A new process cannot have an older start time than the
+            # extraction. Compare the live pid's start against the age of the
+            # tarball we just unpacked; a pid older than that is the stale one.
+            sleep 3
+            LIVE_PID="$(ss -ltnp 2>/dev/null | grep ":${PORT}" | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2 || true)"
+            if [ -n "${LIVE_PID}" ]; then
+              PID_START="$(stat -c %Y "/proc/${LIVE_PID}" 2>/dev/null || echo 0)"
+              NOW="$(date +%s)"
+              PID_AGE=$(( NOW - PID_START ))
+              echo "ℹ️ listener pid=${LIVE_PID} age=${PID_AGE}s"
+              # 10 minutes: generous for a slow deploy, impossible for a process
+              # that predates it.
+              if [ "${PID_AGE}" -gt 600 ]; then
+                echo "❌ RESTART DID NOT TAKE: pid ${LIVE_PID} has been up ${PID_AGE}s - it predates this deploy." >&2
+                echo "   The listener is still the old build. Restart it by hand and re-run." >&2
+                exit 4
+              fi
+              echo "✅ Restart proof passed - listener pid ${LIVE_PID} is fresh (${PID_AGE}s)"
+            else
+              echo "⚠️ no listener pid found on :${PORT} - health check below decides"
+            fi
+
             # Runtime gate proof. PM2's stored env is a dead end: a process
             # started via `pm2 start <file>` snapshots its env and --update-env
             # does not add NEW vars (the /proc probe below confirms that). The
