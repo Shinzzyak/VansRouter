@@ -37,7 +37,7 @@ env:
   # To ship a new engine: bump this SHA to the engine commit you verified, in the same push.
   # Trade-off accepted: an engine push alone no longer redeploys — that is the point, and
   # the cost is one extra line here per engine release.
-  ENGINE_REF: ca458db2c197ec18ded25df308b8a75bed2d1c55
+  ENGINE_REF: bdb499ffd19f9e375b484772e32dcb0893adab0a
 
 jobs:
   build:
